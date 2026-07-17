@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 
-const InteractivePhotographerHero = dynamic(
+const InteractiveHero = dynamic(
   () =>
     import("@/components/ui/interactive-photographer-hero").then(
       (module) => module.InteractivePhotographerHero,
@@ -20,5 +20,5 @@ const InteractivePhotographerHero = dynamic(
 );
 
 export function HeroLoader() {
-  return <InteractivePhotographerHero />;
+  return <InteractiveHero />;
 }

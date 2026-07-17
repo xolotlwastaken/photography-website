@@ -20,10 +20,10 @@
 :root {
   --background: #11110f;
   --foreground: #e8e3d7;
-  --hero-bone: #e8e3d7;
-  --hero-ash: #a5a095;
-  --hero-ink: #0c0c0b;
-  --hero-tungsten: #d7a968;
+  --hero-bone: #e8e8d7;
+  --hero-ash: #b9b8ad;
+  --hero-ink: #050606;
+  --hero-tungsten: #e5a05f;
 }
 
 * {
@@ -70,18 +70,318 @@ a {
   min-height: 100vh;
   min-height: 100svh;
   width: 100%;
-  padding: clamp(0.4rem, 0.85vw, 0.9rem);
-  background: #0b0b0a;
+  padding: 0;
+  background: #050708;
+}
+
+.about-section {
+  position: relative;
+  overflow: hidden;
+  background: #e7e2d7;
+  color: #111512;
+}
+
+.about-section::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 13%;
+  width: 24rem;
+  height: 24rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(211, 143, 77, 0.2), transparent 68%);
+  filter: blur(2px);
+  pointer-events: none;
+}
+
+.about-section__inner {
+  position: relative;
+  z-index: 1;
+  width: min(100% - 2.5rem, 118rem);
+  margin: 0 auto;
+  padding: clamp(5rem, 11vw, 11rem) 0 clamp(3rem, 7vw, 7rem);
+}
+
+.about-section__masthead,
+.about-section__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid rgba(17, 21, 18, 0.25);
+  padding-top: 0.8rem;
+  font-family: "Geist Mono", "Geist Mono Fallback", monospace;
+  font-size: clamp(0.56rem, 0.68vw, 0.72rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.about-section__eyebrow,
+.about-section__place {
+  margin: 0;
+}
+
+.about-section__place {
+  color: rgba(17, 21, 18, 0.52);
+  text-align: right;
+}
+
+.about-section__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 0.65fr);
+  gap: clamp(2.5rem, 9vw, 12rem);
+  align-items: end;
+  padding: clamp(4rem, 8vw, 8rem) 0 clamp(6rem, 12vw, 13rem);
+}
+
+.about-section__grid h2 {
+  max-width: 12ch;
+  margin: 0;
+  font-family: var(--font-editorial), Georgia, serif;
+  font-size: clamp(3.6rem, 7.7vw, 9.5rem);
+  font-weight: 500;
+  line-height: 0.83;
+  letter-spacing: -0.065em;
+}
+
+.about-section__copy {
+  max-width: 31rem;
+  padding-bottom: 0.4rem;
+}
+
+.about-section__copy p {
+  margin: 0 0 1.25rem;
+  color: rgba(17, 21, 18, 0.63);
+  font-size: clamp(0.86rem, 1.05vw, 1.12rem);
+  line-height: 1.48;
+  letter-spacing: -0.025em;
+}
+
+.about-section__copy .about-section__lead {
+  color: #111512;
+  font-size: clamp(1.05rem, 1.45vw, 1.55rem);
+  line-height: 1.25;
+}
+
+.about-section__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 1.15rem;
+  border-bottom: 1px solid rgba(17, 21, 18, 0.46);
+  padding-bottom: 0.3rem;
+  color: #111512;
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: gap 220ms ease, color 220ms ease;
+}
+
+.about-section__link:hover,
+.about-section__link:focus-visible {
+  gap: 0.9rem;
+  color: #9b5e32;
+}
+
+.about-section__link span {
+  color: #b36d3b;
+  font-size: 1rem;
+}
+
+.about-section__footer {
+  border-top-color: rgba(17, 21, 18, 0.18);
+  color: rgba(17, 21, 18, 0.55);
+}
+
+.about-section__footer span:last-child {
+  text-align: right;
+}
+
+.portfolio-section {
+  overflow: hidden;
+  background: #121313;
+  color: #e7e2d7;
+  padding: clamp(4.5rem, 9vw, 9rem) 0 0;
+}
+
+.portfolio-section__intro {
+  display: grid;
+  grid-template-columns: minmax(10rem, 0.6fr) minmax(0, 1.7fr) minmax(12rem, 0.7fr);
+  gap: 2rem;
+  align-items: end;
+  width: min(100% - 2.5rem, 118rem);
+  margin: 0 auto clamp(2.5rem, 5vw, 5rem);
+  border-top: 1px solid rgba(231, 226, 215, 0.3);
+  padding-top: 0.8rem;
+}
+
+.portfolio-section__eyebrow,
+.portfolio-section__hint {
+  margin: 0;
+  color: rgba(231, 226, 215, 0.58);
+  font-family: "Geist Mono", "Geist Mono Fallback", monospace;
+  font-size: clamp(0.56rem, 0.68vw, 0.72rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.portfolio-section__intro h2 {
+  max-width: 16ch;
+  margin: 0;
+  font-family: var(--font-editorial), Georgia, serif;
+  font-size: clamp(2.8rem, 5.6vw, 7rem);
+  font-weight: 500;
+  line-height: 0.86;
+  letter-spacing: -0.06em;
+}
+
+.portfolio-section__hint {
+  justify-self: end;
+  max-width: 16ch;
+  text-align: right;
+  line-height: 1.45;
+}
+
+.portfolio-section__canvas {
+  height: clamp(38rem, 100svh, 64rem);
+  border-top: 1px solid rgba(231, 226, 215, 0.12);
+  border-bottom: 1px solid rgba(231, 226, 215, 0.12);
+  background: #141414;
+}
+
+.portfolio-section__canvas img {
+  filter: saturate(0.78) contrast(1.04);
+  transition: filter 300ms ease, transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.portfolio-section__canvas [data-projection-id]:hover img {
+  filter: saturate(1) contrast(1.05);
+  transform: scale(1.035);
+}
+
+.portfolio-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: #1c1d1c;
+  color: inherit;
+  cursor: zoom-in;
+}
+
+.portfolio-photo:focus-visible {
+  outline: 2px solid #e7e2d7;
+  outline-offset: -5px;
+}
+
+.portfolio-photo__hint {
+  position: absolute;
+  right: 0.7rem;
+  bottom: 0.7rem;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid rgba(231, 226, 215, 0.4);
+  border-radius: 999px;
+  background: rgba(12, 14, 13, 0.55);
+  color: rgba(231, 226, 215, 0.92);
+  font-family: "Geist Mono", "Geist Mono Fallback", monospace;
+  font-size: 0.54rem;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  text-transform: uppercase;
+  transform: translateY(0.35rem);
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.portfolio-photo:hover .portfolio-photo__hint,
+.portfolio-photo:focus-visible .portfolio-photo__hint {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.portfolio-lightbox {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 3vw, 3rem);
+  background: rgba(7, 9, 9, 0.88);
+  backdrop-filter: blur(18px);
+  cursor: zoom-out;
+}
+
+.portfolio-lightbox__panel {
+  display: grid;
+  gap: 0.8rem;
+  width: min(92vw, 92rem);
+  max-height: 92svh;
+  cursor: default;
+}
+
+.portfolio-lightbox__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: #e7e2d7;
+}
+
+.portfolio-lightbox__header p {
+  margin: 0;
+  font-family: "Geist Mono", "Geist Mono Fallback", monospace;
+  font-size: clamp(0.62rem, 1vw, 0.8rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.portfolio-lightbox__close {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(231, 226, 215, 0.42);
+  border-radius: 999px;
+  background: rgba(231, 226, 215, 0.08);
+  color: #e7e2d7;
+  cursor: pointer;
+  font-size: 1.65rem;
+  line-height: 1;
+  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.portfolio-lightbox__close:hover,
+.portfolio-lightbox__close:focus-visible {
+  background: #e7e2d7;
+  color: #121313;
+  transform: rotate(4deg);
+}
+
+.portfolio-lightbox__close:focus-visible {
+  outline: 2px solid #e7e2d7;
+  outline-offset: 3px;
+}
+
+.portfolio-lightbox__image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(92svh - 4.5rem);
+  margin: 0 auto;
+  object-fit: contain;
+  box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.42);
 }
 
 .photographer-hero__frame {
   position: relative;
-  min-height: calc(100vh - clamp(0.8rem, 1.7vw, 1.8rem));
-  min-height: calc(100svh - clamp(0.8rem, 1.7vw, 1.8rem));
+  min-height: 100vh;
+  min-height: 100svh;
   overflow: hidden;
-  border: 1px solid rgba(232, 227, 215, 0.13);
-  border-radius: clamp(1rem, 2.1vw, 2.25rem);
-  background: #1b1b19;
+  border: 0;
+  border-radius: clamp(1.4rem, 2.2vw, 2.8rem) clamp(1.4rem, 2.2vw, 2.8rem) 0 0;
+  background: #09141b;
   isolation: isolate;
 }
 
@@ -96,6 +396,30 @@ a {
 
 .photographer-hero__scene {
   z-index: 0;
+  background:
+    radial-gradient(circle at 72% 43%, rgba(232, 135, 68, 0.44), transparent 25%),
+    radial-gradient(circle at 52% 66%, rgba(116, 65, 35, 0.32), transparent 34%),
+    linear-gradient(180deg, #06111a 0%, #101b21 47%, #1d1714 100%);
+  transition: background 1.2s ease;
+}
+
+.photographer-hero[data-time="morning"] .photographer-hero__scene {
+  background:
+    radial-gradient(circle at 24% 20%, rgba(255, 229, 169, 0.42), transparent 31%),
+    linear-gradient(180deg, #71939c 0%, #9eafaa 55%, #bea477 100%);
+}
+
+.photographer-hero[data-time="afternoon"] .photographer-hero__scene {
+  background:
+    radial-gradient(circle at 72% 35%, rgba(255, 193, 111, 0.62), transparent 30%),
+    linear-gradient(180deg, #547887 0%, #899b96 58%, #b77c4f 100%);
+}
+
+.photographer-hero[data-time="night"] .photographer-hero__scene {
+  background:
+    radial-gradient(circle at 24% 18%, rgba(124, 167, 218, 0.18), transparent 22%),
+    radial-gradient(circle at 38% 58%, rgba(235, 147, 70, 0.12), transparent 18%),
+    linear-gradient(180deg, #020711 0%, #07111d 62%, #0b0b0d 100%);
 }
 
 .photographer-hero__vignette {
@@ -104,8 +428,9 @@ a {
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(6, 10, 12, 0.28) 0%, transparent 32%, transparent 72%, rgba(6, 9, 11, 0.16) 100%),
-    linear-gradient(180deg, rgba(5, 9, 11, 0.26) 0%, transparent 24%, transparent 70%, rgba(5, 7, 8, 0.62) 100%);
+    radial-gradient(circle at 64% 48%, transparent 30%, rgba(3, 6, 8, 0.2) 72%),
+    linear-gradient(90deg, rgba(2, 5, 7, 0.34) 0%, transparent 30%, transparent 74%, rgba(2, 4, 5, 0.22) 100%),
+    linear-gradient(180deg, rgba(3, 7, 10, 0.18) 0%, transparent 22%, transparent 65%, rgba(2, 3, 3, 0.76) 100%);
 }
 
 .hero-interface {
@@ -115,25 +440,72 @@ a {
   color: var(--hero-bone);
 }
 
+.hero-time-selector {
+  position: absolute;
+  top: clamp(6.4rem, 9vw, 8.2rem);
+  right: clamp(1.25rem, 2.5vw, 3rem);
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.28rem;
+  border: 1px solid rgba(232, 227, 215, 0.15);
+  border-radius: 99rem;
+  background: rgba(3, 5, 6, 0.68);
+  box-shadow: 0 0.8rem 2.5rem rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(16px);
+}
+
+.hero-time-selector button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.5rem 0.7rem;
+  border: 0;
+  border-radius: 99rem;
+  background: transparent;
+  color: rgba(232, 232, 215, 0.58);
+  cursor: pointer;
+  font-family: "Geist Mono", "Geist Mono Fallback", monospace;
+  font-size: clamp(0.5rem, 0.58vw, 0.62rem);
+  letter-spacing: 0.04em;
+  transition: color 250ms ease, background 250ms ease;
+}
+
+.hero-time-selector button span {
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.hero-time-selector button.is-active {
+  background: rgba(232, 232, 215, 0.14);
+  color: var(--hero-bone);
+}
+
+.hero-time-selector button:nth-child(1) span { color: #f8e3a8; }
+.hero-time-selector button:nth-child(2) span { color: #efad67; }
+.hero-time-selector button:nth-child(3) span { color: #ce744d; }
+.hero-time-selector button:nth-child(4) span { color: #8bb7eb; }
+
 .pointer-events-none { pointer-events: none; }
 .pointer-events-auto { pointer-events: auto; }
 
 .hero-nav {
   position: absolute;
-  top: clamp(0.75rem, 1.5vw, 1.35rem);
+  top: 0;
   left: 50%;
-  width: min(50rem, calc(100% - 2rem));
-  min-height: 3.75rem;
-  transform: translateX(-50%);
+  width: min(64rem, 51vw);
+  min-height: clamp(4.7rem, 7vw, 6.2rem);
+  translate: -50% 0;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: 1fr;
   align-items: center;
   gap: 2rem;
-  padding: 0 clamp(1.1rem, 2vw, 1.8rem);
-  border: 1px solid rgba(232, 227, 215, 0.1);
-  border-radius: 999px;
-  background: rgba(7, 10, 11, 0.76);
-  backdrop-filter: blur(18px);
+  padding: 0 clamp(1.6rem, 2.6vw, 3.25rem);
+  border: 0;
+  border-radius: 0 0 clamp(1.8rem, 2.8vw, 3rem) clamp(1.8rem, 2.8vw, 3rem);
+  background: rgba(0, 0, 0, 0.94);
+  backdrop-filter: blur(14px);
 }
 
 .hero-wordmark {
@@ -150,24 +522,25 @@ a {
 }
 
 .hero-nav__links {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
-  gap: clamp(1.6rem, 2.8vw, 3.6rem);
+  gap: clamp(1rem, 2vw, 2.8rem);
 }
 
 .hero-nav__links a,
 .hero-nav__index,
 .hero-credit {
-  font-family: "Geist Mono", "Geist Mono Fallback", monospace;
-  font-size: 0.62rem;
-  line-height: 1;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  font-family: "Geist", "Geist Fallback", sans-serif;
+  font-size: clamp(0.76rem, 1.05vw, 1.1rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-transform: none;
 }
 
 .hero-nav__links a {
   position: relative;
-  color: rgba(232, 227, 215, 0.68);
+  color: rgba(232, 232, 215, 0.7);
   transition: color 250ms ease;
 }
 
@@ -199,9 +572,9 @@ a {
 
 .hero-copy {
   position: absolute;
-  left: clamp(1.25rem, 3.6vw, 4.5rem);
-  bottom: clamp(1.4rem, 3.6vh, 3rem);
-  width: min(45rem, calc(100% - 2.5rem));
+  left: clamp(1.25rem, 3.9vw, 5rem);
+  bottom: clamp(-1rem, -0.65vw, -0.3rem);
+  width: min(61vw, 78rem);
 }
 
 .hero-eyebrow {
@@ -225,20 +598,44 @@ a {
 }
 
 .hero-title {
-  max-width: 8ch;
+  max-width: none;
   margin: 0;
-  font-family: var(--font-editorial), "Iowan Old Style", "Palatino Linotype", serif;
-  font-size: clamp(3.6rem, 7vw, 7.8rem);
-  font-weight: 400;
-  line-height: 0.73;
-  letter-spacing: -0.061em;
-  text-wrap: balance;
+  font-family: "Geist", "Geist Fallback", ui-sans-serif, sans-serif;
+  font-size: clamp(7rem, 18.5vw, 23rem);
+  font-weight: 620;
+  line-height: 0.7;
+  letter-spacing: -0.09em;
+  white-space: nowrap;
 }
 
 .hero-title > span {
   display: block;
+  padding-top: 0.08em;
   padding-bottom: 0.12em;
   overflow: hidden;
+}
+
+.hero-title sup {
+  position: relative;
+  top: -0.18em;
+  padding-left: 0.04em;
+  font-size: 0.25em;
+  font-weight: 560;
+  letter-spacing: 0;
+}
+
+.hero-title .hero-title__surname {
+  top: auto;
+  display: inline-block;
+  margin-top: 0.55em;
+  padding-left: 0.7em;
+  vertical-align: top;
+  color: rgba(232, 232, 215, 0.72);
+  font-family: "Geist Mono", "Geist Mono Fallback", monospace;
+  font-size: 0.095em;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .hero-title__second {
@@ -272,7 +669,7 @@ a {
 
 .hero-actions {
   position: static;
-  margin-top: 1rem;
+  margin-top: clamp(1.2rem, 2.2vh, 2rem);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -282,22 +679,22 @@ a {
 .hero-primary-action {
   display: inline-flex;
   align-items: center;
-  gap: 1.4rem;
-  padding: 0.38rem 0.4rem 0.38rem 1.25rem;
+  gap: 1.7rem;
+  padding: 0.42rem 0.45rem 0.42rem 1.45rem;
   border: 0;
   border-radius: 99rem;
   background: var(--hero-bone);
   color: var(--hero-ink);
   cursor: pointer;
-  font-size: 0.73rem;
-  font-weight: 540;
+  font-size: clamp(0.82rem, 1vw, 1.05rem);
+  font-weight: 620;
   transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1), background 250ms ease;
 }
 
 .hero-primary-action span {
   display: grid;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: clamp(2.4rem, 3vw, 3.2rem);
+  height: clamp(2.4rem, 3vw, 3.2rem);
   place-items: center;
   border-radius: 50%;
   background: var(--hero-ink);
@@ -341,27 +738,46 @@ a {
 
 .hero-interaction {
   position: absolute;
-  right: clamp(1.25rem, 3vw, 3rem);
-  bottom: clamp(1.5rem, 3.6vh, 3rem);
+  left: 50%;
+  bottom: clamp(1rem, 2.4vh, 2rem);
+  translate: -50% 0;
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  color: rgba(232, 227, 215, 0.68);
-  font-family: "Geist Mono", "Geist Mono Fallback", monospace;
-  font-size: 0.56rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 0.55rem 0.8rem;
+  color: rgba(232, 232, 215, 0.9);
+  font-family: "Geist", "Geist Fallback", sans-serif;
+  font-size: clamp(0.7rem, 0.9vw, 0.95rem);
+  letter-spacing: -0.02em;
+  text-transform: none;
+  padding: 0.78rem 1.15rem;
   border: 1px solid rgba(232, 227, 215, 0.14);
   border-radius: 99rem;
-  background: rgba(7, 10, 11, 0.34);
-  backdrop-filter: blur(10px);
+  background: rgba(3, 4, 4, 0.9);
+  backdrop-filter: blur(14px);
+  cursor: pointer;
 }
 
 .hero-interaction svg {
   width: 0.85rem;
   height: 0.85rem;
-  color: var(--hero-tungsten);
+  color: currentColor;
+}
+
+.hero-story {
+  position: absolute;
+  right: clamp(1.5rem, 4vw, 5rem);
+  bottom: clamp(4.4rem, 8.5vh, 7rem);
+  width: min(31vw, 37rem);
+  color: rgba(232, 232, 215, 0.78);
+}
+
+.hero-story > p {
+  margin: 0;
+  font-size: clamp(0.95rem, 1.35vw, 1.55rem);
+  font-weight: 460;
+  line-height: 1.24;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
 .hero-react {
@@ -513,21 +929,25 @@ a {
 
 @media (max-width: 900px) {
   .hero-nav {
-    grid-template-columns: 1fr 1fr;
+    width: calc(100% - 2rem);
   }
 
   .hero-nav__links {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .hero-nav__links a:nth-child(n + 4) {
     display: none;
   }
 
   .hero-copy {
-    bottom: 2rem;
+    bottom: 0.4rem;
+    width: min(62vw, 35rem);
   }
 
   .hero-title {
-    max-width: 10ch;
-    font-size: clamp(4rem, 12.5vw, 7rem);
-    line-height: 0.78;
+    font-size: clamp(5.4rem, 18vw, 10rem);
+    line-height: 0.72;
   }
 
   .hero-title__second {
@@ -542,10 +962,16 @@ a {
     right: 1rem;
   }
 
+  .hero-story {
+    right: 1.5rem;
+    bottom: 8.5rem;
+    width: min(46vw, 27rem);
+  }
+
   .hero-interaction {
-    top: 16%;
-    bottom: auto;
-    right: 1.25rem;
+    top: auto;
+    right: auto;
+    bottom: 1.2rem;
   }
 }
 
@@ -566,18 +992,36 @@ a {
       linear-gradient(180deg, rgba(8, 8, 7, 0.48) 0%, transparent 22%, transparent 52%, rgba(8, 8, 7, 0.88) 100%);
   }
 
-  .hero-nav {
-    min-height: 3.8rem;
-    padding: 0 1rem;
+  .hero-time-selector {
+    top: 5rem;
+    right: 0.75rem;
+    left: 0.75rem;
+    justify-content: center;
   }
 
-  .hero-nav__index {
-    font-size: 0.53rem;
+  .hero-time-selector button {
+    flex: 1;
+    justify-content: center;
+    padding-inline: 0.3rem;
+  }
+
+  .hero-nav {
+    width: calc(100% - 1rem);
+    min-height: 4.4rem;
+    padding: 0 1.2rem;
+  }
+
+  .hero-nav__links {
+    gap: 0.8rem;
+  }
+
+  .hero-nav__links a {
+    font-size: 0.72rem;
   }
 
   .hero-copy {
     left: 1rem;
-    bottom: max(1.15rem, env(safe-area-inset-bottom));
+    bottom: max(0.45rem, env(safe-area-inset-bottom));
     width: calc(100% - 2rem);
   }
 
@@ -589,9 +1033,9 @@ a {
 
   .hero-title {
     max-width: none;
-    font-size: clamp(3.25rem, 17vw, 5rem);
-    line-height: 0.79;
-    letter-spacing: -0.055em;
+    font-size: clamp(4rem, 20vw, 6.2rem);
+    line-height: 0.74;
+    letter-spacing: -0.08em;
   }
 
   .hero-description {
@@ -610,7 +1054,7 @@ a {
     margin-top: 1rem;
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
   }
 
   .hero-primary-action {
@@ -632,10 +1076,25 @@ a {
   }
 
   .hero-interaction {
-    top: 4.8rem;
-    bottom: auto;
-    right: 1rem;
+    top: auto;
+    right: auto;
+    bottom: max(0.9rem, env(safe-area-inset-bottom));
     font-size: 0.48rem;
+  }
+
+  .hero-story {
+    right: 1rem;
+    bottom: 7.2rem;
+    width: min(68vw, 20rem);
+  }
+
+  .hero-story > p {
+    font-size: 0.78rem;
+    line-height: 1.3;
+  }
+
+  .hero-story .hero-primary-action {
+    font-size: 0.62rem;
   }
 
   .hero-react {
@@ -647,11 +1106,73 @@ a {
   .hero-credit {
     display: none;
   }
+
+  .about-section__inner {
+    width: calc(100% - 2rem);
+    padding-top: 4.5rem;
+  }
+
+  .about-section__masthead,
+  .about-section__footer {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .about-section__place,
+  .about-section__footer span:last-child {
+    text-align: left;
+  }
+
+  .about-section__grid {
+    display: block;
+    padding: 4rem 0 5rem;
+  }
+
+  .about-section__grid h2 {
+    max-width: 10ch;
+    font-size: clamp(3.2rem, 14vw, 5.2rem);
+  }
+
+  .about-section__copy {
+    max-width: 32rem;
+    margin-top: 3.5rem;
+  }
+
+  .about-section__footer {
+    padding-bottom: 0.5rem;
+  }
+
+  .portfolio-section {
+    padding-top: 4.5rem;
+  }
+
+  .portfolio-section__intro {
+    display: block;
+    width: calc(100% - 2rem);
+    margin-bottom: 2.5rem;
+  }
+
+  .portfolio-section__intro h2 {
+    max-width: 10ch;
+    margin-top: 2.5rem;
+    font-size: clamp(2.8rem, 13vw, 5rem);
+  }
+
+  .portfolio-section__hint {
+    margin-top: 2rem;
+    text-align: left;
+  }
+
+  .portfolio-section__canvas {
+    height: 78svh;
+    min-height: 34rem;
+  }
 }
 
 @media (max-height: 720px) and (max-width: 640px) {
   .hero-title {
-    font-size: clamp(2.9rem, 14.5vw, 4rem);
+    font-size: clamp(3.7rem, 18vw, 5rem);
   }
 
   .hero-description {
@@ -664,6 +1185,10 @@ a {
 
   .hero-actions {
     margin-top: 0.7rem;
+  }
+
+  .hero-story {
+    bottom: 6rem;
   }
 }
 

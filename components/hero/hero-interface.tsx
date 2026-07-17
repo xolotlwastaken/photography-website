@@ -1,31 +1,46 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowDownRight, Move } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
+import {
+  TIME_OF_DAY_LABELS,
+  TIME_OF_DAY_OPTIONS,
+  type TimeOfDay,
+} from "./time-of-day";
 
 export const heroContent = {
-  eyebrow: "Singapore / Worldwide",
-  title: "Atelier 08",
-  primaryAction: "Enter the work",
+  title: "Christopher Tan",
+  primaryAction: "Read about SL Tan",
 };
 
-const navItems = ["Work", "About", "Contact"];
+const navItems = [
+  { label: "About", href: "#about" },
+  { label: "Works", href: "#architecture" },
+  { label: "Contact", href: "mailto:hello@christophertan.photo" },
+];
 
 type HeroInterfaceProps = {
   dragging: boolean;
   interacted: boolean;
   onReact: () => void;
+  timeOfDay: TimeOfDay;
+  onTimeOfDayChange: (time: TimeOfDay) => void;
 };
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
-export function HeroInterface({ dragging, interacted, onReact }: HeroInterfaceProps) {
+export function HeroInterface({
+  dragging,
+  onReact,
+  timeOfDay,
+  onTimeOfDayChange,
+}: HeroInterfaceProps) {
   const reducedMotion = useReducedMotion();
   const initial = reducedMotion ? false : { opacity: 0, y: 18 };
 
   const scrollToWork = () => {
-    const work = document.querySelector("#work");
-    work?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+    const about = document.querySelector("#about");
+    about?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
   };
 
   return (
@@ -37,42 +52,60 @@ export function HeroInterface({ dragging, interacted, onReact }: HeroInterfacePr
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease }}
       >
-        <a href="#" className="hero-wordmark" aria-label="Atelier No. 8, home">
-          A<span>⁄</span>08
-        </a>
         <div className="hero-nav__links">
           {navItems.map((item) => (
-            <a key={item} href={`#${item.toLowerCase()}`}>
-              {item}
+            <a key={item.label} href={item.href}>
+              {item.label}
             </a>
           ))}
         </div>
-        <span className="hero-nav__index">Selected stories</span>
       </motion.nav>
 
-      <div className="hero-copy">
-        <motion.p
-          className="hero-eyebrow"
-          initial={initial}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.12, ease }}
-        >
-          {heroContent.eyebrow}
-        </motion.p>
+      <motion.div
+        className="hero-time-selector pointer-events-auto"
+        role="group"
+        aria-label="Scene lighting"
+        initial={initial}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, delay: 0.2, ease }}
+      >
+        {TIME_OF_DAY_OPTIONS.map((time) => (
+          <button
+            key={time}
+            type="button"
+            aria-pressed={timeOfDay === time}
+            className={timeOfDay === time ? "is-active" : undefined}
+            onClick={() => onTimeOfDayChange(time)}
+          >
+            <span aria-hidden="true" />
+            {TIME_OF_DAY_LABELS[time]}
+          </button>
+        ))}
+      </motion.div>
 
+      <div className="hero-copy">
         <h1 id="hero-title" className="hero-title" aria-label={heroContent.title}>
           <motion.span
             initial={reducedMotion ? false : { y: "110%" }}
             animate={{ y: 0 }}
             transition={{ duration: 1.05, delay: 0.08, ease }}
           >
-            Atelier
-          </motion.span>
-          <motion.span className="hero-title__second" initial={reducedMotion ? false : { y: "110%" }} animate={{ y: 0 }} transition={{ duration: 1.05, delay: 0.18, ease }}>
-            08
+            SL Tan<sup className="hero-title__surname"></sup>
           </motion.span>
         </h1>
+      </div>
 
+      <motion.aside
+        className="hero-story"
+        initial={initial}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, delay: 0.32, ease }}
+      >
+        <p>
+          Christopher Tan is an avid photographer from Singapore. He loves
+          photographing architecture and capturing the truly beautiful moments
+          of life.
+        </p>
         <motion.div
           className="hero-actions pointer-events-auto"
           initial={initial}
@@ -82,21 +115,23 @@ export function HeroInterface({ dragging, interacted, onReact }: HeroInterfacePr
           <button className="hero-primary-action" type="button" onClick={scrollToWork}>
             {heroContent.primaryAction}
             <span>
-              <ArrowDownRight aria-hidden="true" />
+              <ArrowRight aria-hidden="true" />
             </span>
           </button>
         </motion.div>
-      </div>
+      </motion.aside>
 
-      <motion.div
+      <motion.button
+        type="button"
         className="hero-interaction pointer-events-auto"
-        animate={{ opacity: interacted ? 0 : 1, y: interacted ? 8 : 0 }}
+        animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease }}
-        aria-hidden={interacted}
+        onClick={onReact}
+        aria-label="Trigger a photographer reaction"
       >
-        <Move aria-hidden="true" />
-        <span>{dragging ? "Release" : "Move the photographer"}</span>
-      </motion.div>
+        {/* <span>{dragging ? "Release to drop" : "Drag · Shift or scroll for depth"}</span> */}
+        <ChevronDown aria-hidden="true" />
+      </motion.button>
     </div>
   );
 }

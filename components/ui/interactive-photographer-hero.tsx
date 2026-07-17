@@ -5,6 +5,7 @@ import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useS
 import { CameraFlash } from "@/components/hero/camera-flash";
 import { HeroFallback } from "@/components/hero/hero-fallback";
 import { HeroInterface } from "@/components/hero/hero-interface";
+import { TIME_OF_DAY_OPTIONS, type TimeOfDay } from "@/components/hero/time-of-day";
 
 const PhotographerScene = dynamic(() => import("@/components/hero/photographer-scene"), {
   ssr: false,
@@ -48,6 +49,7 @@ export function InteractivePhotographerHero() {
   const [dragging, setDragging] = useState(false);
   const [webglReady, setWebglReady] = useState<boolean | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>("evening");
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -63,6 +65,17 @@ export function InteractivePhotographerHero() {
     };
   }, []);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setTimeOfDay((current) => {
+        const index = TIME_OF_DAY_OPTIONS.indexOf(current);
+        return TIME_OF_DAY_OPTIONS[(index + 1) % TIME_OF_DAY_OPTIONS.length];
+      });
+    }, 30_000);
+
+    return () => window.clearTimeout(timer);
+  }, [timeOfDay]);
+
   const react = useCallback(() => {
     setInteracted(true);
     setReactionSignal((value) => value + 1);
@@ -73,7 +86,7 @@ export function InteractivePhotographerHero() {
   }, []);
 
   return (
-    <section className="photographer-hero" aria-labelledby="hero-title">
+    <section className="photographer-hero" data-time={timeOfDay} aria-labelledby="hero-title">
       <div className="photographer-hero__frame">
         <div className="photographer-hero__scene" style={{ touchAction: dragging ? "none" : "pan-y" }}>
           {webglReady === null ? (
@@ -84,9 +97,9 @@ export function InteractivePhotographerHero() {
                 reactionSignal={reactionSignal}
                 flashSignal={flashSignal}
                 reducedMotion={reducedMotion}
+                timeOfDay={timeOfDay}
                 onFlash={flash}
                 onInteraction={() => setInteracted(true)}
-                onReact={react}
                 onDraggingChange={(value) => {
                   setDragging(value);
                   if (value) setInteracted(true);
@@ -99,7 +112,13 @@ export function InteractivePhotographerHero() {
         </div>
         <div className="photographer-hero__vignette" aria-hidden="true" />
         <CameraFlash signal={flashSignal} />
-        <HeroInterface dragging={dragging} interacted={interacted} onReact={react} />
+        <HeroInterface
+          dragging={dragging}
+          interacted={interacted}
+          timeOfDay={timeOfDay}
+          onTimeOfDayChange={setTimeOfDay}
+          onReact={react}
+        />
       </div>
     </section>
   );

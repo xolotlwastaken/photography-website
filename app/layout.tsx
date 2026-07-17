@@ -22,25 +22,25 @@ const cormorant = Cormorant_Garamond({
 
 export async function generateMetadata(): Promise<Metadata> {
   const requestHeaders = await headers();
-  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "atelier08.local";
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "christophertan.local";
   const protocol = requestHeaders.get("x-forwarded-proto") ?? (host.includes("localhost") ? "http" : "https");
   const base = new URL(`${protocol}://${host}`);
   const socialImage = new URL("/og.png", base).toString();
 
   return {
     metadataBase: base,
-    title: "Atelier 08 — Independent photographer",
-    description: "Portrait, editorial and documentary photography from Singapore to the world.",
+    title: "Christopher Tan — Photographer",
+    description: "Singapore photographer Christopher Tan captures architecture and the beautiful moments of life.",
     openGraph: {
-      title: "Atelier 08 — Independent photographer",
-      description: "Stories shaped by light, movement and human connection.",
+      title: "Christopher Tan — Photographer",
+      description: "Architecture and the beautiful moments of life, photographed in Singapore and beyond.",
       type: "website",
-      images: [{ url: socialImage, width: 1792, height: 936, alt: "Atelier 08 floating island" }],
+      images: [{ url: socialImage, width: 1792, height: 936, alt: "Christopher Tan photography portfolio" }],
     },
     twitter: {
       card: "summary_large_image",
-      title: "Atelier 08 — Independent photographer",
-      description: "Stories shaped by light, movement and human connection.",
+      title: "Christopher Tan — Photographer",
+      description: "Architecture and the beautiful moments of life, photographed in Singapore and beyond.",
       images: [socialImage],
     },
   };

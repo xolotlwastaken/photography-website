@@ -1,445 +1,454 @@
 "use client";
 
-import { CuboidCollider, RapierRigidBody, RigidBody } from "@react-three/rapier";
-import { RigidBodyType } from "@dimforge/rapier3d-compat";
-import { ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useRef } from "react";
+import { useAnimations, useGLTF } from "@react-three/drei";
+import { type ThreeEvent, useFrame } from "@react-three/fiber";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-type DraggablePhotographerProps = {
+type Props = {
   reactionSignal: number;
   reducedMotion: boolean;
+  modelPosition: [number, number, number];
+  modelScale: number;
   onFlash: () => void;
   onInteraction: () => void;
-  onReact: () => void;
   onDraggingChange: (dragging: boolean) => void;
+  obstacles: NavigationObstacle[];
+  navigationBounds: NavigationBounds;
 };
 
-type Reaction = "idle" | "wave" | "surprise" | "photo" | "celebrate" | "land";
+export type NavigationBounds = {
+  centerX: number;
+  centerZ: number;
+  radiusX: number;
+  radiusZ: number;
+};
 
-const HOME = new THREE.Vector3(0.7, 2.25, 0.15);
-const SAFE_X = 3.25;
-const SAFE_Y = 4.6;
+export type NavigationObstacle = {
+  name: string;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  topY: number;
+};
 
-/**
- * Intentional procedural stand-in. A production model can replace this group at
- * /public/models/photographer.glb. Semantic clips supported by the wrapper:
- * Idle, TakePhoto, Wave, Surprised, LookAround, PickedUp, Land, Celebrate.
- */
-function EditorialPhotographer({
-  head,
-  camera,
-  leftArm,
-  rightArm,
-  body,
-  flashMaterial,
-}: {
-  head: React.RefObject<THREE.Group | null>;
-  camera: React.RefObject<THREE.Group | null>;
-  leftArm: React.RefObject<THREE.Group | null>;
-  rightArm: React.RefObject<THREE.Group | null>;
-  body: React.RefObject<THREE.Group | null>;
-  flashMaterial: React.RefObject<THREE.MeshStandardMaterial | null>;
-}) {
-  const charcoal = "#171716";
-  const bone = "#d9d4c7";
-  const skin = "#8f6b55";
-  const black = "#090909";
+type ActorState = "idle" | "dragging" | "falling" | "landing" | "reaction";
 
-  return (
-    <group ref={body} rotation={[0, -0.1, 0]}>
-      <group ref={head} position={[0, 1.18, 0]}>
-        <mesh castShadow>
-          <sphereGeometry args={[0.32, 24, 18]} />
-          <meshStandardMaterial color={skin} roughness={0.92} />
-        </mesh>
-        <mesh castShadow position={[0, 0.19, -0.025]} scale={[1.02, 0.45, 1.03]}>
-          <sphereGeometry args={[0.32, 20, 12]} />
-          <meshStandardMaterial color={black} roughness={0.8} />
-        </mesh>
-        <mesh position={[-0.105, 0.035, 0.292]}>
-          <sphereGeometry args={[0.025, 10, 10]} />
-          <meshStandardMaterial color="#16100d" />
-        </mesh>
-        <mesh position={[0.105, 0.035, 0.292]}>
-          <sphereGeometry args={[0.025, 10, 10]} />
-          <meshStandardMaterial color="#16100d" />
-        </mesh>
-      </group>
+const REACTIONS = ["TakePhoto", "Wave", "TakePhoto", "Surprised"] as const;
+const FLOOR_Y = 0;
+const CHARACTER_RADIUS = 0.72;
+const TAKE_PHOTO_FLASH_MS = 2000;
+const TAKE_PHOTO_DURATION_MS = 3250;
 
-      <mesh castShadow position={[0, 0.28, 0]} scale={[0.82, 1.15, 0.46]}>
-        <capsuleGeometry args={[0.48, 0.86, 8, 18]} />
-        <meshStandardMaterial color={bone} roughness={0.86} />
-      </mesh>
-      <mesh castShadow position={[0, 0.43, 0.43]} scale={[0.82, 0.5, 0.14]}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color={charcoal} roughness={0.76} />
-      </mesh>
-
-      <group ref={leftArm} position={[-0.5, 0.55, 0.06]} rotation={[0.15, 0.05, -0.55]}>
-        <mesh castShadow position={[0, -0.38, 0]}>
-          <capsuleGeometry args={[0.13, 0.58, 6, 12]} />
-          <meshStandardMaterial color={bone} roughness={0.86} />
-        </mesh>
-      </group>
-      <group ref={rightArm} position={[0.5, 0.55, 0.06]} rotation={[0.15, -0.05, 0.55]}>
-        <mesh castShadow position={[0, -0.38, 0]}>
-          <capsuleGeometry args={[0.13, 0.58, 6, 12]} />
-          <meshStandardMaterial color={bone} roughness={0.86} />
-        </mesh>
-      </group>
-
-      <group ref={camera} position={[0, 0.35, 0.58]} rotation={[0, 0, 0]}>
-        <mesh castShadow>
-          <boxGeometry args={[0.68, 0.42, 0.34]} />
-          <meshStandardMaterial color={black} roughness={0.62} metalness={0.18} />
-        </mesh>
-        <mesh castShadow position={[0, 0, 0.25]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.17, 0.2, 0.28, 24]} />
-          <meshStandardMaterial color="#232321" roughness={0.35} metalness={0.5} />
-        </mesh>
-        <mesh position={[0, 0, 0.402]} rotation={[Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[0.125, 24]} />
-          <meshStandardMaterial color="#2d3838" roughness={0.15} metalness={0.64} />
-        </mesh>
-        <mesh position={[0.23, 0.24, 0.05]}>
-          <boxGeometry args={[0.16, 0.09, 0.14]} />
-          <meshStandardMaterial
-            ref={flashMaterial}
-            color="#fff3d2"
-            emissive="#ffc96b"
-            emissiveIntensity={0.1}
-          />
-        </mesh>
-      </group>
-
-      <mesh castShadow position={[-0.28, -0.92, 0]} rotation={[0, 0, -0.025]}>
-        <capsuleGeometry args={[0.19, 1.05, 7, 14]} />
-        <meshStandardMaterial color={charcoal} roughness={0.9} />
-      </mesh>
-      <mesh castShadow position={[0.28, -0.92, 0]} rotation={[0, 0, 0.025]}>
-        <capsuleGeometry args={[0.19, 1.05, 7, 14]} />
-        <meshStandardMaterial color={charcoal} roughness={0.9} />
-      </mesh>
-      <mesh castShadow position={[-0.28, -1.57, 0.12]} scale={[0.32, 0.16, 0.52]}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color={black} roughness={0.8} />
-      </mesh>
-      <mesh castShadow position={[0.28, -1.57, 0.12]} scale={[0.32, 0.16, 0.52]}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color={black} roughness={0.8} />
-      </mesh>
-    </group>
-  );
+function prepareModel(root: THREE.Object3D) {
+  root.traverse((child) => {
+    if (child instanceof THREE.Mesh) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+  });
+  return root;
 }
 
 export function DraggablePhotographer({
   reactionSignal,
   reducedMotion,
+  modelPosition,
+  modelScale,
   onFlash,
   onInteraction,
-  onReact,
   onDraggingChange,
-}: DraggablePhotographerProps) {
-  const rigidBody = useRef<RapierRigidBody>(null);
-  const visual = useRef<THREE.Group>(null);
-  const head = useRef<THREE.Group>(null);
-  const cameraProp = useRef<THREE.Group>(null);
-  const leftArm = useRef<THREE.Group>(null);
-  const rightArm = useRef<THREE.Group>(null);
-  const body = useRef<THREE.Group>(null);
-  const flashMaterial = useRef<THREE.MeshStandardMaterial>(null);
-  const dragging = useRef(false);
-  const hovered = useRef(false);
-  const pointerDown = useRef({ x: 0, y: 0, at: 0 });
-  const lastDrag = useRef({ point: new THREE.Vector3(), at: 0 });
-  const releaseVelocity = useRef(new THREE.Vector3());
-  const dragPlane = useRef(new THREE.Plane());
-  const dragOffset = useRef(new THREE.Vector3());
-  const reaction = useRef<Reaction>("idle");
-  const reactionStarted = useRef(0);
-  const lastReaction = useRef<Reaction>("idle");
-  const lastInteractionAt = useRef(0);
-  const nextIdlePhoto = useRef(7.5);
-  const droppedFrom = useRef(0);
-  const flashUntil = useRef(0);
-  const flashTimer = useRef<number | null>(null);
-  const { camera, pointer, clock } = useThree();
-  const scratch = useRef({
-      point: new THREE.Vector3(),
-      normal: new THREE.Vector3(),
-      current: new THREE.Vector3(),
-  });
+  obstacles,
+  navigationBounds,
+}: Props) {
+  const photographer = useGLTF("/models/hero/photographer.glb?v=6");
+  const cameraAsset = useGLTF("/models/hero/camera.glb");
+  const actor = useRef<THREE.Group>(null);
+  const state = useRef<ActorState>("idle");
+  const pointerId = useRef<number | null>(null);
+  const pointerStart = useRef(new THREE.Vector2());
+  const dragStartPosition = useRef(new THREE.Vector3());
+  const depthStart = useRef(0);
+  const target = useRef(new THREE.Vector3(0, FLOOR_Y, 0));
+  const velocity = useRef(new THREE.Vector3());
+  const ambientMode = useRef<"none" | "walk">("none");
+  const ambientTarget = useRef(new THREE.Vector3());
+  const ambientStep = useRef(0);
+  const ambientWalkStartedAt = useRef(0);
+  const nextAmbientAt = useRef(4.5);
+  const lastElapsed = useRef(0);
+  const reactionIndex = useRef(0);
+  const reactionTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const landingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const currentAction = useRef<THREE.AnimationAction | null>(null);
+  const turningToCamera = useRef(false);
+  const ambientSide = useRef(1);
+  const lastSignal = useRef(reactionSignal);
+  const [hovered, setHovered] = useState(false);
 
-  const triggerFlash = useCallback((now: number) => {
-    flashUntil.current = now + 0.16;
-    onFlash();
-  }, [onFlash]);
+  const photographerScene = useMemo(
+    () => prepareModel(clone(photographer.scene)),
+    [photographer.scene],
+  );
+  const handCamera = useMemo(() => prepareModel(clone(cameraAsset.scene)), [cameraAsset.scene]);
+  const cameraMount = useMemo(() => new THREE.Group(), []);
+  const { actions } = useAnimations(photographer.animations, actor);
 
-  const queueFlash = useCallback((delay: number) => {
-    if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
-    flashTimer.current = window.setTimeout(() => triggerFlash(clock.elapsedTime), delay);
-  }, [clock, triggerFlash]);
-
-  useEffect(() => {
-    if (reactionSignal === 0) return;
-    const options: Reaction[] = ["wave", "surprise", "photo", "celebrate"];
-    const available = options.filter((item) => item !== lastReaction.current);
-    const next = available[reactionSignal % available.length];
-    reaction.current = next;
-    lastReaction.current = next;
-    reactionStarted.current = clock.elapsedTime;
-    if (next === "photo" || reactionSignal % 3 === 0) {
-      queueFlash(reducedMotion ? 0 : 260);
+  const clampToIsland = useCallback((position: THREE.Vector3) => {
+    const normalizedX = (position.x - navigationBounds.centerX) / navigationBounds.radiusX;
+    const normalizedZ = (position.z - navigationBounds.centerZ) / navigationBounds.radiusZ;
+    const distance = Math.hypot(normalizedX, normalizedZ);
+    if (distance > 1) {
+      position.x = navigationBounds.centerX + (normalizedX / distance) * navigationBounds.radiusX;
+      position.z = navigationBounds.centerZ + (normalizedZ / distance) * navigationBounds.radiusZ;
     }
-  }, [clock, queueFlash, reactionSignal, reducedMotion]);
+    return position;
+  }, [navigationBounds]);
 
-  useEffect(() => {
-    return () => {
-      document.body.style.cursor = "";
-      if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
-    };
+  const obstacleAt = useCallback((position: THREE.Vector3, respectHeight = true) => {
+    return obstacles.find((obstacle) => {
+      if (respectHeight && position.y > obstacle.topY + 0.5) return false;
+      return position.x > obstacle.minX - CHARACTER_RADIUS
+        && position.x < obstacle.maxX + CHARACTER_RADIUS
+        && position.z > obstacle.minZ - CHARACTER_RADIUS
+        && position.z < obstacle.maxZ + CHARACTER_RADIUS;
+    });
+  }, [obstacles]);
+
+  const pushOutsideObstacle = useCallback((position: THREE.Vector3, respectHeight = true) => {
+    let collision = obstacleAt(position, respectHeight);
+    let guard = 0;
+    while (collision && guard < obstacles.length + 1) {
+      const minX = collision.minX - CHARACTER_RADIUS;
+      const maxX = collision.maxX + CHARACTER_RADIUS;
+      const minZ = collision.minZ - CHARACTER_RADIUS;
+      const maxZ = collision.maxZ + CHARACTER_RADIUS;
+      const exits = [
+        { distance: Math.abs(position.x - minX), axis: "x" as const, value: minX },
+        { distance: Math.abs(maxX - position.x), axis: "x" as const, value: maxX },
+        { distance: Math.abs(position.z - minZ), axis: "z" as const, value: minZ },
+        { distance: Math.abs(maxZ - position.z), axis: "z" as const, value: maxZ },
+      ].sort((a, b) => a.distance - b.distance);
+      position[exits[0].axis] = exits[0].value;
+      collision = obstacleAt(position, respectHeight);
+      guard += 1;
+    }
+    return position;
+  }, [obstacleAt, obstacles.length]);
+
+  const constrainMove = useCallback((from: THREE.Vector3, desired: THREE.Vector3) => {
+    const delta = desired.clone().sub(from);
+    const steps = THREE.MathUtils.clamp(Math.ceil(delta.length() / 0.35), 1, 48);
+    const result = from.clone();
+    const increment = delta.divideScalar(steps);
+    for (let step = 0; step < steps; step += 1) {
+      const candidate = result.clone().add(increment);
+      clampToIsland(candidate);
+      pushOutsideObstacle(candidate);
+      clampToIsland(candidate);
+      result.copy(candidate);
+    }
+    desired.copy(result);
+    return desired;
+  }, [clampToIsland, pushOutsideObstacle]);
+
+  const clearTimers = useCallback(() => {
+    if (reactionTimer.current) clearTimeout(reactionTimer.current);
+    if (flashTimer.current) clearTimeout(flashTimer.current);
+    if (landingTimer.current) clearTimeout(landingTimer.current);
   }, []);
 
-  const release = (event?: ThreeEvent<PointerEvent>) => {
-    if (!dragging.current || !rigidBody.current) return;
-    dragging.current = false;
-    onDraggingChange(false);
-    document.body.style.cursor = hovered.current ? "grab" : "";
-    rigidBody.current.setBodyType(RigidBodyType.Dynamic, true);
-    rigidBody.current.setLinvel(
-      {
-        x: THREE.MathUtils.clamp(releaseVelocity.current.x, -4, 4),
-        y: THREE.MathUtils.clamp(releaseVelocity.current.y, -2, 4),
-        z: THREE.MathUtils.clamp(releaseVelocity.current.z, -1, 1),
-      },
-      true,
-    );
-    droppedFrom.current = rigidBody.current.translation().y;
-    if (event) {
-      const target = event.target as unknown as Element;
-      if ("releasePointerCapture" in target) {
-        try {
-          (target as Element & { releasePointerCapture: (id: number) => void }).releasePointerCapture(
-            event.pointerId,
-          );
-        } catch {
-          // Capture can already be released when the pointer exits the canvas.
-        }
-      }
-    }
-  };
+  const playAction = useCallback((name: string, loop = false) => {
+    const next = actions[name];
+    if (!next) return;
+    currentAction.current?.fadeOut(0.16);
+    next
+      .reset()
+      .setEffectiveTimeScale(reducedMotion ? 1.35 : 1)
+      .setEffectiveWeight(1)
+      .setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+    next.clampWhenFinished = !loop;
+    next.fadeIn(0.16).play();
+    currentAction.current = next;
+  }, [actions, reducedMotion]);
 
-  const handlePointerDown = (event: ThreeEvent<PointerEvent>) => {
-    event.stopPropagation();
-    if (!rigidBody.current) return;
+  const settleIdle = useCallback(() => {
+    clearTimers();
+    state.current = "idle";
+    turningToCamera.current = false;
+    ambientMode.current = "none";
+    nextAmbientAt.current = lastElapsed.current + (reducedMotion ? 8 : 2.2);
+    playAction("Idle", true);
+  }, [clearTimers, playAction, reducedMotion]);
+
+  const triggerReaction = useCallback(() => {
+    if (state.current === "dragging" || state.current === "falling" || state.current === "landing") return;
+    clearTimers();
     onInteraction();
-    const target = event.target as unknown as Element & { setPointerCapture: (id: number) => void };
-    target.setPointerCapture(event.pointerId);
-    pointerDown.current = { x: event.clientX, y: event.clientY, at: performance.now() };
-    lastDrag.current = { point: event.point.clone(), at: performance.now() };
-    releaseVelocity.current.set(0, 0, 0);
-    camera.getWorldDirection(scratch.current.normal);
-    dragPlane.current.setFromNormalAndCoplanarPoint(scratch.current.normal, event.point);
-    const translation = rigidBody.current.translation();
-    dragOffset.current.set(
-      translation.x - event.point.x,
-      translation.y - event.point.y,
-      translation.z - event.point.z,
+    ambientMode.current = "none";
+    nextAmbientAt.current = lastElapsed.current + 5;
+    state.current = "reaction";
+    const action = REACTIONS[reactionIndex.current % REACTIONS.length];
+    reactionIndex.current += 1;
+    turningToCamera.current = action === "TakePhoto";
+    playAction(action);
+    if (action === "TakePhoto") {
+      flashTimer.current = setTimeout(onFlash, reducedMotion ? 1450 : TAKE_PHOTO_FLASH_MS);
+    }
+    reactionTimer.current = setTimeout(
+      settleIdle,
+      reducedMotion ? (action === "TakePhoto" ? 2450 : 520) : action === "TakePhoto" ? TAKE_PHOTO_DURATION_MS : 1450,
     );
-    dragging.current = true;
+  }, [clearTimers, onFlash, onInteraction, playAction, reducedMotion, settleIdle]);
+
+  useEffect(() => {
+    playAction("Idle", true);
+    return clearTimers;
+  }, [clearTimers, playAction]);
+
+  useEffect(() => {
+    if (lastSignal.current === reactionSignal) return;
+    lastSignal.current = reactionSignal;
+    triggerReaction();
+  }, [reactionSignal, triggerReaction]);
+
+  useEffect(() => {
+    const attachment = photographerScene.getObjectByName("ATTACH_Camera_Hand")
+      ?? photographerScene.getObjectByName("Camera.Hand");
+    if (!attachment) return;
+
+    handCamera.position.set(0, 0, 0);
+    handCamera.quaternion.identity();
+    handCamera.scale.setScalar(1);
+    handCamera.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(handCamera);
+    const center = box.getCenter(new THREE.Vector3());
+    handCamera.position.copy(center).multiplyScalar(-1);
+
+    cameraMount.clear();
+    cameraMount.position.set(0, 0, 0);
+    cameraMount.rotation.set(0, 0, 0);
+    cameraMount.scale.setScalar(0.74);
+    cameraMount.add(handCamera);
+
+    photographerScene.updateMatrixWorld(true);
+    const attachmentRotation = attachment.getWorldQuaternion(new THREE.Quaternion());
+    cameraMount.quaternion.copy(attachmentRotation.invert());
+    attachment.add(cameraMount);
+    return () => {
+      attachment.remove(cameraMount);
+      cameraMount.remove(handCamera);
+    };
+  }, [cameraMount, handCamera, photographerScene]);
+
+  useEffect(() => {
+    document.body.style.cursor = hovered ? "grab" : "";
+    return () => { document.body.style.cursor = ""; };
+  }, [hovered]);
+
+  const onPointerDown = (event: ThreeEvent<PointerEvent>) => {
+    if (state.current === "falling" || state.current === "landing") return;
+    event.stopPropagation();
+    clearTimers();
+    onInteraction();
+    pointerId.current = event.pointerId;
+    pointerStart.current.set(event.clientX, event.clientY);
+    depthStart.current = actor.current?.position.z ?? 0;
+    if (actor.current) dragStartPosition.current.copy(actor.current.position);
+    event.target.setPointerCapture(event.pointerId);
+    ambientMode.current = "none";
+    turningToCamera.current = false;
+    velocity.current.set(0, 0, 0);
+    state.current = "dragging";
+    playAction("PickedUp");
     onDraggingChange(true);
-    rigidBody.current.setBodyType(RigidBodyType.KinematicPositionBased, true);
-    document.body.style.cursor = "grabbing";
   };
 
-  const handlePointerMove = (event: ThreeEvent<PointerEvent>) => {
-    if (!dragging.current || !rigidBody.current) return;
+  const onPointerMove = (event: ThreeEvent<PointerEvent>) => {
+    if (state.current !== "dragging" || event.pointerId !== pointerId.current) return;
     event.stopPropagation();
-    const dragPoint = scratch.current.point;
-    if (!event.ray.intersectPlane(dragPlane.current, dragPoint)) return;
-    dragPoint.add(dragOffset.current);
-    dragPoint.set(
-      THREE.MathUtils.clamp(dragPoint.x, -SAFE_X, SAFE_X),
-      THREE.MathUtils.clamp(dragPoint.y, 0.45, SAFE_Y),
-      THREE.MathUtils.clamp(dragPoint.z, -0.65, 0.65),
-    );
-    rigidBody.current.setNextKinematicTranslation(dragPoint);
+    const dx = event.clientX - pointerStart.current.x;
+    const dy = event.clientY - pointerStart.current.y;
+    const start = dragStartPosition.current;
 
-    const now = performance.now();
-    const delta = Math.max((now - lastDrag.current.at) / 1000, 0.016);
-    releaseVelocity.current.copy(dragPoint).sub(lastDrag.current.point).divideScalar(delta);
-    lastDrag.current.point.copy(dragPoint);
-    lastDrag.current.at = now;
+    target.current.x = start.x + dx * 0.052;
+    if (event.shiftKey || event.altKey) {
+      target.current.y = start.y;
+      target.current.z = depthStart.current - dy * 0.05;
+    } else {
+      target.current.y = THREE.MathUtils.clamp(start.y - dy * 0.035, FLOOR_Y, 12);
+      const depthSensitivity = event.pointerType === "touch" ? 0.035 : 0.014;
+      target.current.z = depthStart.current + dx * 0.006 + dy * depthSensitivity;
+    }
+    clampToIsland(target.current);
+    if (actor.current) constrainMove(actor.current.position, target.current);
   };
 
-  const handlePointerUp = (event: ThreeEvent<PointerEvent>) => {
+  const release = (event: ThreeEvent<PointerEvent>) => {
+    if (state.current !== "dragging" || event.pointerId !== pointerId.current) return;
     event.stopPropagation();
-    const distance = Math.hypot(
-      event.clientX - pointerDown.current.x,
-      event.clientY - pointerDown.current.y,
-    );
-    const duration = performance.now() - pointerDown.current.at;
-    const now = performance.now();
-    const isClick = distance < 7 && duration < 500 && now - lastInteractionAt.current > 380;
-    release(event);
-    if (isClick) {
-      onReact();
-      lastInteractionAt.current = now;
+    event.target.releasePointerCapture(event.pointerId);
+    pointerId.current = null;
+    onDraggingChange(false);
+
+    const distance = pointerStart.current.distanceTo(new THREE.Vector2(event.clientX, event.clientY));
+    if (distance < 7) {
+      target.current.set(0, FLOOR_Y, 0);
+      actor.current?.position.set(0, FLOOR_Y, 0);
+      settleIdle();
+      requestAnimationFrame(triggerReaction);
+      return;
     }
+
+    pushOutsideObstacle(target.current, false);
+    clampToIsland(target.current);
+    if (actor.current) {
+      actor.current.position.x = target.current.x;
+      actor.current.position.z = target.current.z;
+    }
+    state.current = "falling";
+    velocity.current.y = Math.min(1.1, Math.max(-1.4, velocity.current.y));
+    velocity.current.x = THREE.MathUtils.clamp(velocity.current.x, -5, 5);
+    velocity.current.z = THREE.MathUtils.clamp(velocity.current.z, -4, 4);
   };
 
-  useFrame((state, delta) => {
-    const rb = rigidBody.current;
-    if (!rb) return;
-    const now = state.clock.elapsedTime;
-    const elapsed = now - reactionStarted.current;
+  const onWheel = (event: ThreeEvent<WheelEvent>) => {
+    event.stopPropagation();
+    const group = actor.current;
+    if (!group) return;
+    const wheelTarget = (state.current === "dragging" ? target.current : group.position).clone();
+    wheelTarget.z = (state.current === "dragging" ? target.current.z : group.position.z)
+      + event.deltaY * 0.012;
+    clampToIsland(wheelTarget);
+    pushOutsideObstacle(wheelTarget);
+    target.current.copy(wheelTarget);
+    if (state.current !== "dragging") group.position.copy(wheelTarget);
+    onInteraction();
+  };
 
-    if (flashMaterial.current) {
-      const active = now < flashUntil.current;
-      flashMaterial.current.emissiveIntensity = THREE.MathUtils.damp(
-        flashMaterial.current.emissiveIntensity,
-        active ? 8 : 0.1,
-        active ? 30 : 10,
-        delta,
-      );
-    }
+  useFrame((frame, delta) => {
+    const group = actor.current;
+    if (!group) return;
+    const dt = Math.min(delta, 0.034);
+    const elapsed = frame.clock.elapsedTime;
+    lastElapsed.current = elapsed;
 
-    if (!dragging.current && !reducedMotion && now > nextIdlePhoto.current) {
-      reaction.current = "photo";
-      reactionStarted.current = now;
-      nextIdlePhoto.current = now + 9 + Math.random() * 5;
-      queueFlash(650);
-    }
-
-    if (elapsed > 1.65 && reaction.current !== "idle") reaction.current = "idle";
-    const activeReaction = reaction.current;
-    const pulse = Math.sin(Math.min(elapsed / 1.3, 1) * Math.PI);
-    const idle = reducedMotion ? 0 : Math.sin(now * 1.25) * 0.018;
-
-    if (visual.current) {
-      const dragTilt = dragging.current
-        ? THREE.MathUtils.clamp(releaseVelocity.current.x * -0.018, -0.18, 0.18)
-        : 0;
-      visual.current.rotation.z = THREE.MathUtils.damp(
-        visual.current.rotation.z,
-        activeReaction === "surprise" ? pulse * -0.15 : dragTilt,
-        8,
-        delta,
-      );
-      visual.current.rotation.y = THREE.MathUtils.damp(
-        visual.current.rotation.y,
-        activeReaction === "celebrate" ? pulse * 0.34 : 0,
-        7,
-        delta,
-      );
-      visual.current.position.y = THREE.MathUtils.damp(
-        visual.current.position.y,
-        (activeReaction === "celebrate" ? pulse * 0.18 : 0) + idle,
-        8,
-        delta,
-      );
-    }
-
-    if (head.current) {
-      const targetY = activeReaction === "surprise" ? -0.28 * pulse : pointer.x * 0.22;
-      const targetX = activeReaction === "surprise" ? -0.14 : -pointer.y * 0.08;
-      head.current.rotation.y = THREE.MathUtils.damp(head.current.rotation.y, targetY, 5, delta);
-      head.current.rotation.x = THREE.MathUtils.damp(head.current.rotation.x, targetX, 5, delta);
-    }
-
-    const photoPose = activeReaction === "photo" ? Math.sin(Math.min(elapsed / 1.25, 1) * Math.PI) : 0;
-    if (cameraProp.current) {
-      cameraProp.current.position.y = THREE.MathUtils.damp(
-        cameraProp.current.position.y,
-        0.35 + photoPose * 0.55,
-        10,
-        delta,
-      );
-      cameraProp.current.position.z = THREE.MathUtils.damp(
-        cameraProp.current.position.z,
-        0.58 + photoPose * 0.1,
-        10,
-        delta,
-      );
-    }
-    if (leftArm.current && rightArm.current) {
-      const wave = activeReaction === "wave" ? Math.sin(elapsed * 12) * 0.35 + 1.15 : 0;
-      leftArm.current.rotation.z = THREE.MathUtils.damp(leftArm.current.rotation.z, -0.55, 9, delta);
-      rightArm.current.rotation.z = THREE.MathUtils.damp(
-        rightArm.current.rotation.z,
-        activeReaction === "wave" ? wave : 0.55,
-        9,
-        delta,
-      );
-      rightArm.current.rotation.x = THREE.MathUtils.damp(
-        rightArm.current.rotation.x,
-        activeReaction === "wave" ? -1.15 : 0.15,
-        9,
-        delta,
-      );
-    }
-
-    if (!dragging.current && performance.now() - lastInteractionAt.current > 4800) {
-      const position = rb.translation();
-      if (Math.abs(position.x - HOME.x) > 1.8 || Math.abs(position.z) > 0.8) {
-        const velocity = rb.linvel();
-        rb.setLinvel(
-          {
-            x: THREE.MathUtils.damp(velocity.x, (HOME.x - position.x) * 0.8, 1.8, delta),
-            y: velocity.y,
-            z: THREE.MathUtils.damp(velocity.z, -position.z * 0.8, 1.8, delta),
-          },
-          true,
-        );
+    if (state.current === "dragging") {
+      const previous = group.position.clone();
+      group.position.lerp(target.current, reducedMotion ? 1 : 1 - Math.exp(-dt * 18));
+      velocity.current.copy(group.position).sub(previous).divideScalar(Math.max(dt, 0.001));
+      group.rotation.z = THREE.MathUtils.damp(group.rotation.z, THREE.MathUtils.clamp(-velocity.current.x * 0.018, -0.12, 0.12), 10, dt);
+    } else if (state.current === "falling") {
+      velocity.current.y -= 10.5 * dt;
+      velocity.current.x *= Math.exp(-dt * 2.4);
+      velocity.current.z *= Math.exp(-dt * 2.4);
+      const fallingTarget = group.position.clone().addScaledVector(velocity.current, dt);
+      constrainMove(group.position, fallingTarget);
+      group.position.copy(fallingTarget);
+      group.rotation.z = THREE.MathUtils.damp(group.rotation.z, 0, 8, dt);
+      if (group.position.y <= FLOOR_Y) {
+        group.position.y = FLOOR_Y;
+        velocity.current.set(0, 0, 0);
+        state.current = "landing";
+        playAction("Land");
+        landingTimer.current = setTimeout(settleIdle, reducedMotion ? 180 : 720);
       }
+    } else if (state.current === "idle") {
+      group.rotation.z = THREE.MathUtils.damp(group.rotation.z, 0, 6, dt);
+      if (!reducedMotion && ambientMode.current === "walk") {
+        const toTarget = ambientTarget.current.clone().sub(group.position);
+        toTarget.y = 0;
+        const distance = toTarget.length();
+        if (distance > 0.12 && elapsed - ambientWalkStartedAt.current < 5.5) {
+          const direction = toTarget.normalize();
+          const stride = Math.min(distance, dt * 2.15);
+          const forward = group.position.clone().addScaledVector(direction, stride);
+          if (obstacleAt(forward)) {
+            const side = new THREE.Vector3(-direction.z, 0, direction.x).multiplyScalar(ambientSide.current);
+            const detour = group.position.clone().addScaledVector(side, stride);
+            if (obstacleAt(detour)) {
+              ambientSide.current *= -1;
+              detour.copy(group.position).addScaledVector(side.multiplyScalar(-1), stride);
+            }
+            constrainMove(group.position, detour);
+            group.position.copy(detour);
+          } else {
+            constrainMove(group.position, forward);
+            group.position.copy(forward);
+          }
+          group.position.y = FLOOR_Y + Math.abs(Math.sin(elapsed * 7.5)) * 0.035;
+          const desiredRotation = Math.atan2(direction.x, direction.z);
+          group.rotation.y = THREE.MathUtils.damp(group.rotation.y, desiredRotation, 7, dt);
+        } else {
+          if (distance <= 0.12) group.position.copy(ambientTarget.current);
+          ambientMode.current = "none";
+          state.current = "reaction";
+          turningToCamera.current = true;
+          playAction("TakePhoto");
+          flashTimer.current = setTimeout(onFlash, TAKE_PHOTO_FLASH_MS);
+          reactionTimer.current = setTimeout(settleIdle, TAKE_PHOTO_DURATION_MS);
+        }
+      } else if (!reducedMotion && ambientMode.current === "none" && elapsed >= nextAmbientAt.current) {
+        const step = ambientStep.current++;
+        const destinations = [
+          new THREE.Vector3(
+            navigationBounds.centerX - navigationBounds.radiusX * 0.62,
+            FLOOR_Y,
+            navigationBounds.centerZ - navigationBounds.radiusZ * 0.2,
+          ),
+          new THREE.Vector3(
+            navigationBounds.centerX + navigationBounds.radiusX * 0.58,
+            FLOOR_Y,
+            navigationBounds.centerZ + navigationBounds.radiusZ * 0.22,
+          ),
+          new THREE.Vector3(
+            navigationBounds.centerX + navigationBounds.radiusX * 0.12,
+            FLOOR_Y,
+            navigationBounds.centerZ - navigationBounds.radiusZ * 0.62,
+          ),
+          new THREE.Vector3(
+            navigationBounds.centerX - navigationBounds.radiusX * 0.34,
+            FLOOR_Y,
+            navigationBounds.centerZ + navigationBounds.radiusZ * 0.58,
+          ),
+        ];
+        ambientTarget.current.copy(destinations[step % destinations.length]);
+        clampToIsland(ambientTarget.current);
+        pushOutsideObstacle(ambientTarget.current, false);
+        ambientSide.current = step % 2 === 0 ? 1 : -1;
+        ambientWalkStartedAt.current = elapsed;
+        ambientMode.current = "walk";
+        playAction("Walk", true);
+      }
+    } else if (state.current === "reaction" && turningToCamera.current) {
+      group.rotation.y = THREE.MathUtils.damp(
+        group.rotation.y,
+        0,
+        reducedMotion ? 18 : 6.5,
+        dt,
+      );
+      group.rotation.z = THREE.MathUtils.damp(group.rotation.z, 0, 8, dt);
     }
+
   });
 
   return (
-    <RigidBody
-      ref={rigidBody}
-      colliders={false}
-      position={[HOME.x, HOME.y, HOME.z]}
-      enabledRotations={[false, false, false]}
-      linearDamping={2.1}
-      angularDamping={10}
-      ccd
-      canSleep
-      onCollisionEnter={() => {
-        if (droppedFrom.current > 2.7) {
-          reaction.current = "land";
-          reactionStarted.current = clock.elapsedTime;
-          droppedFrom.current = 0;
-        }
-      }}
-    >
-      <CuboidCollider args={[0.53, 1.58, 0.38]} friction={1.1} restitution={0.05} />
+    <group position={modelPosition} scale={modelScale}>
       <group
-        ref={visual}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={(event) => release(event)}
-        onPointerOver={(event) => {
-          event.stopPropagation();
-          hovered.current = true;
-          if (!dragging.current) document.body.style.cursor = "grab";
-        }}
-        onPointerOut={() => {
-          hovered.current = false;
-          if (!dragging.current) document.body.style.cursor = "";
-        }}
+        ref={actor}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={release}
+        onPointerCancel={release}
+        onWheel={onWheel}
+        onPointerOver={(event) => { event.stopPropagation(); setHovered(true); }}
+        onPointerOut={() => setHovered(false)}
       >
-        <EditorialPhotographer
-          head={head}
-          camera={cameraProp}
-          leftArm={leftArm}
-          rightArm={rightArm}
-          body={body}
-          flashMaterial={flashMaterial}
-        />
+        <primitive object={photographerScene} />
       </group>
-    </RigidBody>
+    </group>
   );
 }
